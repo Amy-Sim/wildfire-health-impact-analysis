@@ -5,10 +5,17 @@
 ### Project Overview
 This project investigates the relationship between wildfire activity, PM2.5 air quality anomalies, and emergency room (ER) visits in British Columbia (BC).
 
-I combined satellite fire data, ground-based PM2.5 measurements, and ER visit statistics to:
-- Detect and analyze PM2.5 anomaly events
-- Test hypotheses on wildfire impact and ER visit patterns
-- Build a predictive model for anomaly detection
+**This study provides statistical and machine learning evidence that nearby, high-intensity wildfires are a primary driver of acute PM2.5 spikes in Metro Vancouver, and that these air quality anomalies are closely linked to increases in ER visits - particularly among older adults.**
+
+This project integrates satellite wildfire detections (NASA FIRMS), ground-based PM2.5 measurements from Metro Vancouver air quality stations, and emergency department (ER) visit statistics for British Columbia to:
+1. Identify and characterize PM2.5 anomaly events using z-score thresholds.
+2. Test three hypotheses linking wildfire activity to PM2.5 anomalies:
+    - Temporal proximity (same-day vs delayed effects)
+    - Spatial proximity (distance from wildfires to monitoring stations)
+    - Fire intensity (maximum FRP values)
+3. Explore predictive modeling of ER visit patterns using wildfire metrics and PM2.5 anomalies.
+
+The analysis quantifies the temporal, spatial, and intensity-based relationships between wildfire activity and air quality spikes, and evaluates how these factors influence healthcare demand.
 
 
 ### Datasets
@@ -70,34 +77,29 @@ airquality/                  # Not all data files are included
 ```
 
 ### Key Analyses
-1.  Hypothesis 1: Temporal Link Between Wildfires and PM2.5 Anomalies
-    Test to see if: PM2.5 anomalies are more likely to occur within a short time period after wildfire detections
-    Result: Anomalies often occur on the same day as wildfire detections
-    Significance: statistically significant (p < 0.001)   
+1.  **Hypothesis 1: Temporal Link Between Wildfires and PM2.5 Anomalies**
+    - **Method:** For each PM2.5 anomaly day (z-score > 2), calculated the minimum days to the nearest wildfire detection (NASA FIRMS). Compared to an equal-sized control group of random non-anomaly days using a two-sample t-test.
+    - **Result:** Mean and median lags for anomaly days were both 0.0 days, showing anomalies almost always coincided with wildfire detections. Control days had much larger gaps. t = -5.48, p < 0.00001: strong evidence anomalies occur significantly sooner relative to fires than random days.
+    - **Conclusion:** Immediate temporal link — PM2.5 spikes are direct same-day consequences of wildfire events.
 
-2.  Hypothesis 2: Spatial Proximity and PM2.5 Anomalies
-    Test to see if: PM2.5 anomalies are more likely to occur when wildfires are closer to the monitoring stations
-    Result: Anomalies correlate with nearby fires (~7–8 km)
-    Significance: statistically significant (p ≈ 0.001)
+2.  **Hypothesis 2: Spatial Link Between Wildfires and PM2.5 Anomalies**
+    - **Method:** For each anomaly day, computed the minimum distance to the nearest wildfire within the preceding 7 days using the   Haversine formula. Compared to random non-anomaly days via t-test.
+    - **Result:** Anomalies were linked to wildfires typically within ~9 km; control days often >15 km. t = −3.72, p = 0.0005.
+    - **Conclusion:** PM2.5 anomalies are significantly more likely when wildfires are geographically close to monitoring stations.
 
-3.  Hypothesis 3: Wildfire Intensity (FRP) and Anomalies
-    Test to see if: PM2.5 anomalies are more likely to occur when stronger wildfires (high FRP) are present within the preceding 7 days
-    Result: High FRP precedes PM2.5 spikes
-    Significance: statistically significant (p < 0.00001)
+3.  **Hypothesis 3: Wildfire Intensity (FRP) and PM2.5 Anomalies**
+    - **Method:** For each anomaly day, recorded the maximum FRP in the preceding 7 days and compared to random non-anomaly days via t-test.
+    - **Result:** Anomaly days showed much higher FRP (often 1500–2000 MW; some >2000 MW) vs controls (<500 MW). p < 0.00001.
+    - **Conclusion:** High-intensity wildfires are far more likely to produce detectable PM2.5 spikes.
 
-4.  Machine Learning – Predicting PM2.5 Anomaly Days
-    Objective: Predict the occurrence of PM2.5 anomaly days using recent wildfire and ER visit trends
-    Model: Random Forest Classifier
-    Features:
-        - Wildfire metrics: 7-day maximum FRP, 7-day sum FRP, fire day count in the past week
-        - Health metrics: Average ER visits in previous 7 days, ER visits on the same day
-    Data Preparation:
-        - Dataset labeled as anomaly (1) or normal (0) based on PM2.5 z-score thresholds
-        - Train/test split by time to avoid leakage from future events into training
-        - Applied one-hot encoding for categorical variables and numeric passthrough for continuous features via ColumnTransformer
-    Performance:
-        - Overall Accuracy: 0.99
-        - Issue: Recall for anomalies = 0.0 due to severe class imbalance (very few anomaly days)
+4.  **Machine Learning – Predicting ER Visits**
+    - **Method:** Random Forest Regressor trained to predict monthly ER visits (total + age groups) from wildfire metrics (max FRP, sum FRP, 7-day fire count) and PM2.5 anomaly counts. Age-specific and total models evaluated using R², RMSE, and trend comparison.
+    - **Results:** 
+        - Best fit: Ages 65+ (R² = 0.89): ER visits closely follow wildfire/PM2.5 patterns
+        - Lowest fit: Ages 0 to 4 (R² = 0.42)
+        - Total ER Visits: R² = 0.81, RMSE = 2900; seasonal trends captured, extreme peaks underestimated
+        - Most important predictors: FRP-based features; PM2.5 anomalies more informative than raw PM2.5 averages.
+    - **Conclusion:** Wildfire metrics explain a substantial share of ER visit variability, especially in older adults; underestimation of extremes likely due to limited anomaly samples and lack of meteorological variables.
 
 ### Tech Stack
 1. Python: pandas, numpy, matplotlib, seaborn
